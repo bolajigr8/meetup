@@ -1,36 +1,93 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GabLink (MeetUp)
 
-## Getting Started
+A web app where an organisation plans its meetings, tasks and training programs, and everyone involved gets reminders by email and push notification. Reminder times are worked out in West Africa Time.
 
-First, run the development server:
+**Live app:** https://meetup-drab.vercel.app
+
+![GabLink home page](docs/home.png)
+
+## What it does
+
+- **Meetings, tasks and programs:** admins create them and assign people. Everyone else sees what is assigned to them.
+- **Reminders:** meetings get one a day before, two hours before and 30 minutes before. Tasks and programs get one the day before.
+- **Guests:** people without an account can be added to a meeting by email and still get the email reminders.
+- **Statuses that update themselves:** meetings, tasks and programs move to ongoing, overdue or completed when their time comes.
+- **Calendar, notifications and analytics:** one calendar for everything, a notifications page, and charts for meetings, tasks and programs.
+- **Sign-in:** email and password, or Google, with password reset by email.
+- **Installable:** it can be added to a phone's home screen.
+- **Mobile API:** the same API accepts token sign-in from a mobile app and sends it Firebase push notifications about meetings.
+
+## Roles
+
+| Role | Can do |
+| --- | --- |
+| User | See their own meetings, tasks and programs |
+| Admin | Create, edit and delete them, and assign people |
+| Super admin | Everything an admin can do, and choose who is an admin |
+
+## Built with
+
+Next.js 16, React 19, TypeScript, Tailwind CSS, MongoDB with Mongoose, NextAuth, Zod, Resend for email, Web Push and Firebase for notifications, and Recharts.
+
+## Problems solved
+
+**Sending each reminder once.** The reminder job runs again and again, so the same meeting can match twice. Each reminder that goes out is saved in a log, and the database allows only one entry for each item and reminder type. If every email and push for a meeting fails, nothing is logged, so the next run can try again.
+
+**Email and push don't block each other.** If a push notification fails, the emails still go out. Phones and browsers that no longer accept push notifications are removed automatically.
+
+**Old pages after signing out.** The app's offline cache used to show signed-in pages after sign-out. Now only files that never change are served from the cache first. Pages and data come from the network.
+
+## Run it on your computer
+
+You need Node.js 20.9 or newer, [pnpm](https://pnpm.io) and a MongoDB database.
 
 ```bash
-npm run devmbkjbwueufiwe
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/bolajigr8/meetup.git
+cd meetup
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create a file called `.env.local` with the settings below, then start the app:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open http://localhost:3000.
 
-## Learn More
+### Settings
 
-To learn more about Next.js, take a look at the following resources:
+| Name | Needed for |
+| --- | --- |
+| `MONGODB_URI`, `MONGODB_DB_NAME` | The database |
+| `NEXTAUTH_SECRET`, `NEXTAUTH_URL` | Sign-in |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Emails |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Browser push notifications |
+| `FIREBASE_SERVICE_ACCOUNT_KEY` | Mobile push notifications |
+| `CRON_SECRET` | Protecting the reminder job |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+New accounts are normal users. To make the first super admin, set `isSuperAdmin` to `true` on that user in the database.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Reminders
 
-## Deploy on Vercel
+Reminders are sent when this address is called, so a scheduler should call it every 15 minutes:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/v1/cron/send-reminders
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Folders
+
+| Folder | What is in it |
+| --- | --- |
+| `src/app` | Pages and the API (`api/v1`) |
+| `src/components` | Interface parts, grouped by feature |
+| `src/lib` | Database, sign-in, email and push code |
+| `src/models` | Database models |
+| `src/schemas`, `src/validations` | Checks on incoming data |
+| `public/sw.js` | Offline cache and push notifications |
+
+## Author
+
+Bolaji Adebayo · [Portfolio](https://devbolaji-portfolio.micbol.org) · [LinkedIn](https://www.linkedin.com/in/devbolaji/)
